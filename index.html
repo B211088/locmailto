@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Email Cleaner</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap");
+
+      :root {
+        --bg: #0e0e0e;
+        --surface: #181818;
+        --border: #2a2a2a;
+        --accent: #00e5a0;
+        --accent-dim: rgba(0, 229, 160, 0.12);
+        --text: #e8e8e8;
+        --muted: #666;
+        --danger: #ff4d6d;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "IBM Plex Sans", sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 16px;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 40px;
+      }
+
+      header h1 {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: var(--accent);
+        letter-spacing: 0.04em;
+      }
+
+      header p {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 6px;
+        font-weight: 300;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 860px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .panel-header {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .panel-header .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.6;
+      }
+
+      textarea {
+        width: 100%;
+        height: 340px;
+        background: transparent;
+        border: none;
+        outline: none;
+        resize: none;
+        color: var(--text);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.7;
+        padding: 16px 18px;
+      }
+
+      textarea::placeholder {
+        color: #3a3a3a;
+      }
+
+      .output-box {
+        height: 340px;
+        overflow-y: auto;
+        padding: 16px 18px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.9;
+        color: var(--accent);
+      }
+
+      .output-box::-webkit-scrollbar {
+        width: 4px;
+      }
+      .output-box::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .output-box::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .email-line {
+        opacity: 0;
+        transform: translateX(-8px);
+        animation: fadeIn 0.25s ease forwards;
+      }
+
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .empty-state {
+        color: var(--muted);
+        font-size: 0.78rem;
+        padding-top: 8px;
+      }
+
+      .actions {
+        padding: 14px 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      button {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 16px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #000;
+      }
+      .btn-primary:hover {
+        background: #00ffc0;
+      }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+      }
+      .btn-ghost:hover {
+        color: var(--text);
+        border-color: #444;
+      }
+
+      .btn-danger {
+        background: transparent;
+        color: var(--danger);
+        border: 1px solid rgba(255, 77, 109, 0.3);
+      }
+      .btn-danger:hover {
+        background: rgba(255, 77, 109, 0.08);
+      }
+
+      .count-badge {
+        margin-left: auto;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+
+      .count-badge span {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .copied-toast {
+        position: fixed;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: var(--accent);
+        color: #000;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 6px;
+        opacity: 0;
+        transition: all 0.25s ease;
+        pointer-events: none;
+        letter-spacing: 0.05em;
+      }
+
+      .copied-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>// email_cleaner</h1>
+      <p>Dán danh sách vào bên trái — email sạch hiện bên phải</p>
+    </header>
+
+    <div class="container">
+      <!-- INPUT -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="dot"></span>Input — dán raw list
+        </div>
+        <textarea
+          id="inputArea"
+          placeholder="Dán nội dung vào đây...&#10;&#10;vd:&#10;neleahlert@t-online.deÄndern&#10;Ändern&#10;Löschen&#10;Löschen&#10;robinkotter@t-online.de..."
+          spellcheck="false"
+        ></textarea>
+        <div class="actions">
+          <button class="btn-primary" onclick="process()">▶ Lọc</button>
+          <button class="btn-ghost" onclick="clearInput()">Xóa</button>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="dot"></span>Output — emails đã lọc
+        </div>
+        <div class="output-box" id="outputBox">
+          <div class="empty-state">Kết quả sẽ hiện ở đây...</div>
+        </div>
+        <div class="actions">
+          <button class="btn-ghost" onclick="copyAll()">⎘ Copy tất cả</button>
+          <button class="btn-danger" onclick="clearOutput()">✕ Xóa</button>
+          <span class="count-badge" id="countBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="copied-toast" id="toast">✓ Đã copy!</div>
+
+    <script>
+      const noiseWords = [
+        "ändern",
+        "löschen",
+        "bearbeiten",
+        "speichern",
+        "abbrechen",
+        "hinzufügen",
+        "entfernen",
+        "bestätigen",
+      ];
+
+      function isEmail(str) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str.trim());
+      }
+
+      function process() {
+        const raw = document.getElementById("inputArea").value;
+        if (!raw.trim()) return;
+
+        // Split by newline or by email boundaries
+        // Strategy: extract all email-like tokens from the raw text
+        const emails = [];
+        const seen = new Set();
+
+        // First try: split lines and check each
+        // Also handle case where email is concatenated with garbage on same line
+        const lines = raw.split(/\n/);
+        for (let line of lines) {
+          line = line.trim();
+          if (!line) continue;
+
+          // Try to extract email from beginning of line (email may be followed by garbage)
+          // Pattern: extract email token at start
+          const match = line.match(/^([^\s@]+@[^\s@]+\.[^\s@,;]+)/i);
+          if (match) {
+            const email = match[1].toLowerCase();
+            if (!seen.has(email)) {
+              seen.add(email);
+              emails.push(email);
+            }
+            continue;
+          }
+
+          // If the whole line looks like noise word, skip
+          const lower = line.toLowerCase();
+          if (noiseWords.some((w) => lower === w)) continue;
+        }
+
+        renderOutput(emails);
+      }
+
+      function renderOutput(emails) {
+        const box = document.getElementById("outputBox");
+        const badge = document.getElementById("countBadge");
+
+        if (emails.length === 0) {
+          box.innerHTML =
+            '<div class="empty-state">Không tìm thấy email nào.</div>';
+          badge.innerHTML = "";
+          return;
+        }
+
+        box.innerHTML = emails
+          .map(
+            (e, i) =>
+              `<div class="email-line" style="animation-delay:${i * 0.04}s">${e}</div>`,
+          )
+          .join("");
+
+        badge.innerHTML = `<span>${emails.length}</span> emails`;
+      }
+
+      function copyAll() {
+        const lines = [...document.querySelectorAll(".email-line")].map(
+          (el) => el.textContent,
+        );
+        if (!lines.length) return;
+        navigator.clipboard.writeText(lines.join("\n")).then(showToast);
+      }
+
+      function showToast() {
+        const t = document.getElementById("toast");
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 1800);
+      }
+
+      function clearInput() {
+        document.getElementById("inputArea").value = "";
+      }
+
+      function clearOutput() {
+        document.getElementById("outputBox").innerHTML =
+          '<div class="empty-state">Kết quả sẽ hiện ở đây...</div>';
+        document.getElementById("countBadge").innerHTML = "";
+      }
+
+      // Auto-process on paste
+      document.getElementById("inputArea").addEventListener("paste", () => {
+        setTimeout(process, 50);
+      });
+    </script>
+  </body>
+</html>
